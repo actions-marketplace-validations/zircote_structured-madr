@@ -23,12 +23,12 @@ jobs:
   pin-check:
     permissions:
       contents: read
-    uses: modeled-information-format/.github/.github/workflows/pin-check.yml@93f0c3a4cb0cc4883b808d2f843a5005aa01dd24
+    uses: modeled-information-format/.github/.github/workflows/pin-check.yml@954f673c5e7a2ffce2fca896935a5f54ca7c8bd5
 
   actionlint:
     permissions:
       contents: read
-    uses: modeled-information-format/.github/.github/workflows/reusable-actionlint.yml@86b74cdfa5c1e913be72a4a9464c0e7f3036d24a
+    uses: modeled-information-format/.github/.github/workflows/reusable-actionlint.yml@954f673c5e7a2ffce2fca896935a5f54ca7c8bd5
 
   # ── Security gates ────────────────────────────────────────────────────────
   secrets:
@@ -36,7 +36,7 @@ jobs:
       contents: read
       security-events: write
       actions: read
-    uses: modeled-information-format/.github/.github/workflows/reusable-secrets.yml@05b13774259a17140419556a45a48ba6a3e36e0c
+    uses: modeled-information-format/.github/.github/workflows/reusable-secrets.yml@954f673c5e7a2ffce2fca896935a5f54ca7c8bd5
     with:
       directory: .
 
@@ -46,7 +46,7 @@ jobs:
       contents: read
       actions: read
       packages: read
-    uses: modeled-information-format/.github/.github/workflows/reusable-sast-codeql.yml@f83ee8058630235396f7242580570b26cf3617fa
+    uses: modeled-information-format/.github/.github/workflows/reusable-sast-codeql.yml@954f673c5e7a2ffce2fca896935a5f54ca7c8bd5
     with:
       languages: 'javascript-typescript,actions'
 
@@ -56,7 +56,7 @@ jobs:
       contents: read
       security-events: write
       pull-requests: write
-    uses: modeled-information-format/.github/.github/workflows/reusable-sca-osv.yml@86b74cdfa5c1e913be72a4a9464c0e7f3036d24a
+    uses: modeled-information-format/.github/.github/workflows/reusable-sca-osv.yml@954f673c5e7a2ffce2fca896935a5f54ca7c8bd5
     with:
       fail-on-severity: high
 
@@ -66,9 +66,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Set up Node
-        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
           cache: npm
@@ -83,9 +83,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Set up Node
-        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
           cache: npm
@@ -94,17 +94,39 @@ jobs:
       - name: Lint
         run: npm run lint
 
+  # Dependabot auto-merge relies on required checks, so the tests are one.
+  # `npm test` matches no files today (src/ has no *.test.js); the MIF profile
+  # tests are the suite that exists.
+  test:
+    name: test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Install
+        run: npm ci
+      - name: Unit tests
+        run: npm test
+      - name: MIF profile tests
+        run: npm run test:mif
+
   # ── ADR validation (dogfoods the repo's own action) ──────────────────────
   validate-project-adrs:
     name: Validate Project ADRs
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Validate project ADRs
         uses: ./
         with:
-          path: docs/decisions
+          path: docs/adr
+          pattern: "ADR-*.md"
           strict: 'false'
 
   validate-examples:
@@ -112,7 +134,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Validate example ADRs
         uses: ./
         with:
@@ -125,18 +147,25 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
-      - name: Verify vendored MIF schemas match VENDOR.lock
-        run: node .github/bin/vendor-check.js
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: npm
+      # vendor-check parses config.yml with the `yaml` package.
+      - run: npm ci
+      - name: Verify vendored MIF schemas match VENDOR.lock and the MIF mirror
+        run: node .github/bin/vendor-check.js --remote
 
   validate-mif:
     name: Validate MIF Conformance
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: MIF conformance gate (level from .github/config.yml)
         uses: ./
         with:
           mode: mif
-          path: docs/decisions
+          path: docs/adr
+          pattern: "ADR-*.md"
